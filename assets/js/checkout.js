@@ -1,7 +1,7 @@
 /* ============================================================
    AZZURRA — CHECKOUT JAVASCRIPT
    checkout.js — Form validation, cart display, Supabase order
-   save via JS client, Razorpay and Cash on Delivery payments,
+   save via JS client, Razorpay payments,
    and Coupon Code lifecycle management.
    ============================================================ */
 
@@ -553,12 +553,9 @@ function setSubmitLoading(isLoading) {
   btn.disabled = isLoading;
   btn.classList.toggle('loading', isLoading);
 
-  var radioCod = document.getElementById('pay-cod');
-  var isCod    = radioCod && radioCod.checked;
-
   btn.textContent = isLoading
     ? 'Processing…'
-    : (isCod ? 'Place Order (COD)' : 'Place Order & Pay');
+    : 'Place Order & Pay';
 }
 
 /* ============================================================
@@ -604,25 +601,17 @@ function initCheckout() {
 
   /* 2. Payment option highlight on radio change */
   var radioPay   = document.getElementById('pay-razorpay');
-  var radioCod   = document.getElementById('pay-cod');
   var labelPay   = document.getElementById('label-pay-razorpay');
-  var labelCod   = document.getElementById('label-pay-cod');
   var submitBtn  = document.getElementById('checkout-submit-btn');
 
   function updatePaymentOptionUI() {
     if (radioPay && radioPay.checked) {
       if (labelPay) labelPay.classList.add('payment-option--active');
-      if (labelCod) labelCod.classList.remove('payment-option--active');
       if (submitBtn) submitBtn.textContent = 'Place Order & Pay';
-    } else if (radioCod && radioCod.checked) {
-      if (labelCod) labelCod.classList.add('payment-option--active');
-      if (labelPay) labelPay.classList.remove('payment-option--active');
-      if (submitBtn) submitBtn.textContent = 'Place Order (COD)';
     }
   }
 
   if (radioPay) radioPay.addEventListener('change', updatePaymentOptionUI);
-  if (radioCod) radioCod.addEventListener('change', updatePaymentOptionUI);
 
   /* 3. Coupon apply button */
   var applyBtn  = document.getElementById('coupon-apply-btn');
@@ -662,8 +651,6 @@ function initCheckout() {
     if (!validateCheckoutForm(formData)) return;
 
     var gateway    = 'razorpay';
-    var radioCodEl = document.getElementById('pay-cod');
-    if (radioCodEl && radioCodEl.checked) gateway = 'cod';
 
     setSubmitLoading(true);
 
@@ -696,33 +683,6 @@ function initCheckout() {
       var order = await saveOrderToSupabase(formData, gateway, couponCode, discountAmount, userId);
       var savedOrderId = order.id;
 
-      /* ── COD Flow ── */
-      if (gateway === 'cod') {
-        await updateOrderPayment(savedOrderId, {
-          status:         'confirmed',
-          payment_status: 'cod_pending'
-        });
-        if (appliedCoupon) await recordCouponUsage(appliedCoupon, savedOrderId, formData.email, userId);
-        upsertCustomer(formData);
-        clearCart();
-        if (typeof updateCartBadge === 'function') updateCartBadge();
-
-        /* Trigger Admin & Customer Order Notification Email (best-effort, non-blocking) */
-        fetch(_CHECKOUT_SUPABASE_URL + '/functions/v1/sendEmail', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + (sessionToken || _CHECKOUT_SUPABASE_ANON_KEY)
-          },
-          body: JSON.stringify({
-            type: 'order_notification',
-            orderId: savedOrderId
-          })
-        }).catch(function(e) { console.warn('[Checkout] Order email notification failed:', e); });
-
-        showOrderSuccess(savedOrderId, null);
-        return;
-      }
 
       /* ── Razorpay Flow ── */
       var finalAmount = getCartTotal(getCartFromStorage()) - discountAmount;
