@@ -21,5 +21,4 @@ deployment:
     - /bin/cp product-essential-immuno-plus.html $DEPLOYPATH
     - /bin/cp product-essential-renaprotein.html $DEPLOYPATH
     - /bin/cp productss.html $DEPLOYPATH
-    - /bin/cp prototype.html $DEPLOYPATH
     - /bin/cp science.html $DEPLOYPATH
