@@ -845,8 +845,12 @@
           <input type="text" id="form-flavour" placeholder="e.g. Chocolate, Vanilla" />
         </div>
         <div class="form-group">
-          <label class="form-label">Price in &#8377;</label>
-          <input type="number" id="form-price" min="0" placeholder="0 = Contact for price" />
+          <label class="form-label">Sale price in &#8377;</label>
+          <input type="number" id="form-price" step="0.01" min="0" placeholder="0 = Contact for price" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="form-mrp">MRP in &#8377;</label>
+          <input type="number" id="form-mrp" min="0.01" step="0.01" />
         </div>
         <div class="form-group">
           <label class="form-label">Short Description</label>
@@ -1798,6 +1802,7 @@ window.openEditPanel = function(id) {
   setVal('form-name',        p.name);
   setVal('form-series',      p.series);
   setVal('form-flavour',     p.flavour);
+  setVal('form-mrp', p.compare_price);
   setVal('form-price',       p.price_inr);
   setVal('form-short-desc',  p.short_description);
   setVal('form-tags',        p.tags);
@@ -1833,6 +1838,7 @@ if (productForm) productForm.addEventListener('submit', async function(e) {
   // Images are managed separately in the Images tab using currentImgs
   var payload = {
     name:              name,
+    compare_price:     Number(getV('form-mrp')) || null,
     price_inr:         parseFloat(price) || 0,
     series:            getV('form-series'),
     flavour:           getV('form-flavour'),

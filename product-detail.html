@@ -393,7 +393,12 @@
       align-items: center;
       justify-content: center;
     }
-    .pd-lightbox.open { display: flex; }
+    .pd-lightbox[open] { display: flex; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; }
+    .pd-lb-stage { max-height: 90vh; max-width: 100%; overflow: auto; }
+    .pd-lightbox.zoomed .pd-lb-img { width: 180vw; max-width: none; max-height: none; }
+    .pd-lb-img { display: block; }
+    #lb-zoom { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 20px; cursor: pointer; }
+    .pd-zoom-trigger { width: 100%; height: 100%; background: transparent; border: 0; cursor: zoom-in; padding: 0; }
     .pd-lb-img {
       max-width: 90vw;
       max-height: 90vh;
@@ -538,7 +543,7 @@
   <nav class="main-nav" id="mainNav">
     <div class="nav-inner">
       <a href="index.html" class="nav-logo">
-        <img src="assets/images/logo.png" alt="Azzurra Logo" style="height:52px; width:auto; display:block;">
+        <img src="assets/images/logo.png" alt="Azzurra Logo">
       </a>
       <div class="nav-right">
         <ul class="nav-links" id="navLinks">
@@ -590,12 +595,13 @@
   </main>
 
   <!-- ── LIGHTBOX ── -->
-  <div class="pd-lightbox" id="pd-lightbox" role="dialog" aria-modal="true" aria-label="Image lightbox">
+  <dialog class="pd-lightbox" id="pd-lightbox" aria-modal="true" aria-label="Image lightbox">
     <button class="pd-lb-close" id="lb-close" aria-label="Close lightbox">&times;</button>
     <button class="pd-lb-arrow pd-lb-arrow-left" id="lb-prev" aria-label="Previous image">&#8592;</button>
-    <img class="pd-lb-img" id="lb-img" src="" alt="Product image" />
+    <div class="pd-lb-stage"><img class="pd-lb-img" id="lb-img" alt="Product image" /></div>
+    <button type="button" id="lb-zoom" aria-pressed="false">Zoom in</button>
     <button class="pd-lb-arrow pd-lb-arrow-right" id="lb-next" aria-label="Next image">&#8594;</button>
-  </div>
+  </dialog>
 
   <!-- ── TOAST ── -->
   <div id="pd-toast"></div>
@@ -755,7 +761,7 @@
       if (btnRight) btnRight.addEventListener('click', function() { setImage((currentIdx + 1) % images.length); });
 
       // Click to open lightbox
-      var wrap = document.getElementById('pd-main-wrap');
+      var wrap = document.querySelector('.pd-zoom-trigger');
       if (wrap) wrap.addEventListener('click', function() { openLightbox(currentIdx); });
 
       // Init
@@ -766,21 +772,33 @@
     }
 
     /* ─── Lightbox ───────────────────────────────────────── */
+    var lightbox = document.getElementById('pd-lightbox');
+    var zoomButton = document.getElementById('lb-zoom');
+    function setZoom(enabled) {
+      lightbox.classList.toggle('zoomed', enabled);
+      zoomButton.setAttribute('aria-pressed', String(enabled));
+      zoomButton.textContent = enabled ? 'Zoom out' : 'Zoom in';
+    }
+    zoomButton.addEventListener('click', function() {
+      setZoom(!lightbox.classList.contains('zoomed'));
+    });
     function openLightbox(idx) {
       lbCurrentIdx = idx;
       var lb  = document.getElementById('pd-lightbox');
       var img = document.getElementById('lb-img');
       if (!lb || !img) return;
       img.src = cldUrl(images[idx] || '', 1200);
-      lb.classList.add('open');
+      setZoom(false);
+      lb.showModal();
       document.body.style.overflow = 'hidden';
     }
     function closeLightbox() {
       var lb = document.getElementById('pd-lightbox');
-      if (lb) lb.classList.remove('open');
+      if (lb.open) lb.close();
       document.body.style.overflow = '';
     }
     function lbNavigate(dir) {
+      setZoom(false);
       lbCurrentIdx = (lbCurrentIdx + dir + images.length) % images.length;
       var img = document.getElementById('lb-img');
       if (img) img.src = cldUrl(images[lbCurrentIdx] || '', 1200);
@@ -793,7 +811,7 @@
     });
     document.addEventListener('keydown', function(e) {
       var lb = document.getElementById('pd-lightbox');
-      if (!lb || !lb.classList.contains('open')) return;
+      if (!lb || !lb.open) return;
       if (e.key === 'Escape')      closeLightbox();
       if (e.key === 'ArrowLeft')   lbNavigate(-1);
       if (e.key === 'ArrowRight')  lbNavigate(1);
@@ -804,7 +822,7 @@
     document.getElementById('pd-lightbox').addEventListener('touchend', function(e) {
       if (touchStartX === null) return;
       var dx = e.changedTouches[0].clientX - touchStartX;
-      if (Math.abs(dx) > 40) lbNavigate(dx < 0 ? 1 : -1);
+      if (!lightbox.classList.contains('zoomed') && Math.abs(dx) > 40) lbNavigate(dx < 0 ? 1 : -1);
       touchStartX = null;
     });
 
@@ -854,10 +872,10 @@
       /* Price block */
       var priceHtml;
       if (p.price_inr && Number(p.price_inr) > 0) {
-        priceHtml = '<div class="pd-price">₹' + Number(p.price_inr).toLocaleString('en-IN') + '</div>';
+        priceHtml = '<div class="pd-price">' + catalogPricesHtml(p) + '</div>';
       } else {
         priceHtml = '<div class="pd-price-contact">' +
-          'Contact for Price &nbsp;' +
+          catalogPricesHtml(p) + ' &nbsp;' +
           '<a href="https://wa.me/' + WA_NUM + '?text=I\'m interested in ' + encodeURIComponent(p.name) + '" target="_blank" rel="noopener">' +
           '💬 WhatsApp</a></div>';
       }
@@ -888,7 +906,7 @@
           /* LEFT — Gallery */
           '<div class="pd-gallery">' +
             '<div class="pd-main-img-wrap" id="pd-main-wrap">' +
-              mainImgHtml +
+              (images.length ? '<button type="button" class="pd-zoom-trigger" aria-label="Zoom product image">' + mainImgHtml + '</button>' : mainImgHtml) +
               '<button class="pd-arrow pd-arrow-left"  id="pd-arrow-left"  aria-label="Previous image">&#8592;</button>' +
               '<button class="pd-arrow pd-arrow-right" id="pd-arrow-right" aria-label="Next image">&#8594;</button>' +
             '</div>' +

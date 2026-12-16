@@ -15,6 +15,14 @@
 
   /* -- Helpers -- */
 
+  window.catalogPricesHtml = function (product) {
+    function amount(value, fallback) {
+      return Number(value) > 0 ? '₹' + Number(value).toLocaleString('en-IN') : fallback;
+    }
+    return '<small class="catalog-mrp">MRP ' + amount(product.compare_price, 'unavailable') + '</small>' +
+      '<span>Sale price ' + amount(product.price_inr, 'on request') + '</span>';
+  };
+
   /** Create a URL slug from any string */
   function slugify(text) {
     return String(text || 'product')
@@ -88,7 +96,7 @@
       /* Pricing */
       price:           Number(row.price_inr) || 0,
       price_inr:       Number(row.price_inr) || 0,
-      compare_price:   null,   // not in schema; set to null so no compare badge
+      compare_price:   Number(row.compare_price) || null,
 
       /* Images — shop.js reads `image_url` for the card */
       image_url:       firstImg,          // primary image URL (Cloudinary)
@@ -123,7 +131,6 @@
     var url = SUPABASE_URL +
       '/rest/v1/products' +
       '?select=*' +
-      '&series=eq.Essential%20Series' +
       '&order=is_featured.desc,name.asc';
 
     return fetch(url, {

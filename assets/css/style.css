@@ -497,7 +497,7 @@ body.has-main-nav {
 }
 
 .nav-logo img {
-  height: 52px;
+  height: 64px;
   width: auto;
   display: block;
   background: transparent !important;
@@ -507,6 +507,8 @@ body.has-main-nav {
   padding: 0 !important;
   transition: opacity 0.2s ease;
 }
+
+.catalog-mrp { display: block; font: 500 13px/1.5 var(--font-body); color: #526372; }
 
 .nav-logo:hover img {
   opacity: 0.9;
@@ -2835,7 +2837,7 @@ body.has-main-nav {
   }
 
   .nav-logo img {
-    height: 44px;
+    height: 56px;
   }
 
   .series-grid {

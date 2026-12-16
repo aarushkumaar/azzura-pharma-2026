@@ -7,7 +7,7 @@
    SHOP HERO / PAGE HEADER
    ============================================================ */
 .shop-hero {
-  padding: 130px 40px 60px;
+  padding: 24px 40px 20px;
   background: var(--color-white);
   border-bottom: 1px solid var(--color-border);
 }
@@ -29,7 +29,7 @@
   text-transform: uppercase;
   padding: 6px 14px;
   border-radius: 100px;
-  margin-bottom: 20px;
+  margin-bottom: 8px;
 }
 
 .shop-hero__badge-dot {
@@ -41,26 +41,26 @@
 
 .shop-hero__heading {
   font-family: var(--font-heading);
-  font-size: clamp(32px, 5vw, 52px);
+  font-size: clamp(24px, 3vw, 36px);
   color: var(--color-dark);
   font-weight: 400;
   line-height: 1.1;
-  margin-bottom: 16px;
-  max-width: 600px;
+  margin-bottom: 6px;
+  max-width: 100%;
 }
 
 .shop-hero__sub {
   font-size: 17px;
   color: var(--color-grey);
   line-height: 1.7;
-  max-width: 520px;
+  max-width: 78ch;
 }
 
 /* ============================================================
    SHOP LAYOUT — 4-column grid (sidebar + products)
    ============================================================ */
 .shop-main {
-  padding: 64px 40px 96px;
+  padding: 20px 40px 96px;
   background: #f7f9fc;
 }
 
@@ -93,6 +93,8 @@
   align-items: center;
   justify-content: space-between;
 }
+
+.mobile-filters { display: none; }
 
 .sidebar-title {
   font-family: var(--font-heading);
@@ -259,7 +261,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 28px;
+  margin-bottom: 14px;
   flex-wrap: wrap;
   gap: 12px;
 }
@@ -518,6 +520,9 @@
   z-index: 1;
 }
 
+.shop-card__featured { left: auto; right: 12px; background: #185647; }
+.shop-card__footer { flex-wrap: wrap; }
+
 /* Card body — explicit white so it is the same as the image area above.
    This makes the card feel like one continuous surface. */
 .shop-card__body {
@@ -650,12 +655,39 @@
 
 @media (max-width: 768px) {
   .shop-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 
   .shop-sidebar {
     position: static;
   }
+
+  .shop-hero { padding-block: 14px; }
+  .shop-hero__heading { margin: 0; }
+  .shop-hero__badge, .shop-hero__sub, .sidebar-title { display: none; }
+  .shop-main { padding-top: 12px; }
+  .sidebar-header { padding: 0 14px; border-bottom: 0; }
+  .mobile-filters {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-primary);
+    font: 600 15px var(--font-body);
+    cursor: pointer;
+  }
+  .mobile-filters[aria-expanded="true"] span { transform: rotate(180deg); }
+  .sidebar-clear-all.visible { margin-left: 16px; }
+  .shop-sidebar:not(.filters-expanded) #shop-filter-options { display: none; }
+  .shop-topbar { gap: 6px; margin-bottom: 10px; }
+  .shop-topbar-right { gap: 8px; }
+  .shop-product-count { font-size: 13px; }
 
   .shop-hero, .shop-main {
     padding-left: 20px;

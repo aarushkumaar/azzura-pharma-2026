@@ -31,7 +31,7 @@
   <nav class="main-nav" id="mainNav">
     <div class="nav-inner">
       <a href="index.html" class="nav-logo">
-        <img src="assets/images/logo.png" alt="Azzurra Logo" style="height:52px; width:auto; display:block;">
+        <img src="assets/images/logo.png" alt="Azzurra Logo">
       </a>
       <div class="nav-right">
         <ul class="nav-links" id="navLinks">
@@ -110,7 +110,7 @@
         <span class="shop-hero__badge-dot"></span>
         Clinical Excellence
       </div>
-      <h1 class="shop-hero__heading">Pharmaconutrition<br />Products</h1>
+      <h1 class="shop-hero__heading">Pharmaconutrition Products</h1>
       <p class="shop-hero__sub">
         Precision-engineered, research-backed nutritional formulations designed for clinical recovery and comprehensive patient care.
       </p>
@@ -158,12 +158,14 @@
       <aside class="shop-sidebar" aria-label="Product filters">
         <div class="sidebar-header">
           <h2 class="sidebar-title">Filter Products</h2>
+          <button type="button" class="mobile-filters" aria-expanded="false" aria-controls="shop-filter-options">Filters <span aria-hidden="true">⌄</span></button>
           <button class="sidebar-clear-all" id="clear-all-filters" aria-label="Clear all filters">Clear All</button>
         </div>
 
 
         <!-- Availability and Clinical Use filters remain; Series is internal-only -->
 
+        <div id="shop-filter-options">
         <!-- Category: Availability -->
         <div class="filter-category open" id="filter-stock">
           <div class="filter-category__header" role="button" tabindex="0" aria-expanded="true" aria-controls="filter-stock-opts">
@@ -211,6 +213,7 @@
               <span class="filter-option__text">Elemental Nutrition</span>
             </div>
           </div>
+        </div>
         </div>
       </aside>
 
@@ -348,6 +351,13 @@
       viewMode:           'grid'  /* 'grid' | 'list' */
     };
 
+    var filterToggle = document.querySelector('.mobile-filters');
+    filterToggle.addEventListener('click', function() {
+      var expanded = filterToggle.getAttribute('aria-expanded') !== 'true';
+      filterToggle.setAttribute('aria-expanded', String(expanded));
+      filterToggle.closest('.shop-sidebar').classList.toggle('filters-expanded', expanded);
+    });
+
     /* ── Search bar ── */
     var searchInput = document.getElementById('shop-search');
     if (searchInput) {
@@ -463,13 +473,6 @@
           '</div>'
         : '<button class="shop-card__add-btn" id="' + addBtnId + '" aria-label="Add ' + product.name + ' to cart">🛒 Add to Cart</button>';
 
-      /* Price display — use price_inr from Supabase mapping */
-      var priceDisplay = (product.price_inr && Number(product.price_inr) > 0)
-        ? '\u20b9' + Number(product.price_inr).toLocaleString('en-IN')
-        : (product.price && Number(product.price) > 0
-            ? '\u20b9' + Number(product.price).toLocaleString('en-IN')
-            : 'Contact for Price');
-
       /* Description — try several field names the mapper may use */
       var descText = product.description || product.shortDescription || product.short_description || '';
 
@@ -480,6 +483,7 @@
             '<span>Quick View</span>' +
           '</div>' +
           stockBadge +
+          (product.is_featured ? '<span class="shop-card__badge shop-card__featured">Featured</span>' : '') +
         '</div>' +
         '<div class="shop-card__body">' +
           '<h3 class="shop-card__name">' + product.name + '</h3>' +
@@ -490,7 +494,7 @@
               '</div>'
             : '') +
           '<div class="shop-card__footer">' +
-            '<span class="shop-card__price">' + priceDisplay + '</span>' +
+            '<span class="shop-card__price">' + catalogPricesHtml(product) + '</span>' +
             addBtnHtml +
           '</div>' +
         '</div>';
