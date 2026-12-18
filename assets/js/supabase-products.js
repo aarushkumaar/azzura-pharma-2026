@@ -16,11 +16,17 @@
   /* -- Helpers -- */
 
   window.catalogPricesHtml = function (product) {
-    function amount(value, fallback) {
-      return Number(value) > 0 ? '₹' + Number(value).toLocaleString('en-IN') : fallback;
+    var price = Number(product.price_inr) || 0;
+    var mrp = Number(product.compare_price) || 0;
+    function amount(value) { return '₹' + value.toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+    if (!price) return '<span>Contact for price</span>';
+    if (mrp > price) {
+      var discount = Math.round((mrp - price) / mrp * 100);
+      return '<small class="catalog-mrp">MRP <s>' + amount(mrp) + '</s></small>' +
+        '<span>Sale price ' + amount(price) + '</span>' +
+        '<small class="catalog-discount">' + discount + '% off</small>';
     }
-    return '<small class="catalog-mrp">MRP ' + amount(product.compare_price, 'unavailable') + '</small>' +
-      '<span>Sale price ' + amount(product.price_inr, 'on request') + '</span>';
+    return '<span>MRP ' + amount(price) + '</span>';
   };
 
   /** Create a URL slug from any string */

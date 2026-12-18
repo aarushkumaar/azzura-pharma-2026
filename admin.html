@@ -845,12 +845,15 @@
           <input type="text" id="form-flavour" placeholder="e.g. Chocolate, Vanilla" />
         </div>
         <div class="form-group">
-          <label class="form-label">Sale price in &#8377;</label>
-          <input type="number" id="form-price" step="0.01" min="0" placeholder="0 = Contact for price" />
+          <label class="form-label" for="form-mrp">MRP in &#8377;</label>
+          <input type="number" id="form-mrp" min="0" step="0.01" placeholder="0 = Contact for price" />
         </div>
         <div class="form-group">
-          <label class="form-label" for="form-mrp">MRP in &#8377;</label>
-          <input type="number" id="form-mrp" min="0.01" step="0.01" />
+          <label><input type="checkbox" id="form-discount" /> Product is on discount</label>
+        </div>
+        <div class="form-group" id="discount-price-group" hidden>
+          <label class="form-label" for="form-price">Discounted price in &#8377;</label>
+          <input type="number" id="form-price" min="0.01" step="0.01" />
         </div>
         <div class="form-group">
           <label class="form-label">Short Description</label>
@@ -1802,8 +1805,11 @@ window.openEditPanel = function(id) {
   setVal('form-name',        p.name);
   setVal('form-series',      p.series);
   setVal('form-flavour',     p.flavour);
-  setVal('form-mrp', p.compare_price);
-  setVal('form-price',       p.price_inr);
+  var discounted = Number(p.compare_price) > Number(p.price_inr) && Number(p.price_inr) > 0;
+  setVal('form-mrp', discounted ? p.compare_price : p.price_inr);
+  setVal('form-price', discounted ? p.price_inr : '');
+  setChk('form-discount', discounted);
+  updateDiscountFields();
   setVal('form-short-desc',  p.short_description);
   setVal('form-tags',        p.tags);
   setVal('form-benefits',    p.benefits);
@@ -1820,14 +1826,27 @@ window.openEditPanel = function(id) {
   openPanel();
 };
 
-if (productForm) productForm.addEventListener('submit', async function(e) {
+function updateDiscountFields() {
+  document.getElementById('discount-price-group').hidden = !document.getElementById('form-discount').checked;
+}
+document.getElementById('form-discount').addEventListener('change', updateDiscountFields);
+if (productForm) productForm.addEventListener('reset', function() { setTimeout(updateDiscountFields, 0); });
+
+if (productForm) productForm.addEventListener('submit' , async function(e) {
   e.preventDefault();
   var nameEl  = document.getElementById('form-name');
   var priceEl = document.getElementById('form-price');
   var name    = nameEl  ? nameEl.value.trim()  : '';
   var price   = priceEl ? priceEl.value.trim() : '';
   if (!name)  { showToast('Product name is required', 'error'); return; }
-  if (!price) { showToast('Price is required', 'error'); return; }
+  var mrpText = document.getElementById('form-mrp').value.trim();
+  var mrp = Number(mrpText);
+  var discounted = document.getElementById('form-discount').checked;
+  if (!mrpText || !Number.isFinite(mrp) || mrp < 0) { showToast('Enter a valid MRP', 'error'); return; }
+  if (discounted && (!price || Number(price) <= 0 || Number(price) >= mrp)) {
+    showToast('Discounted price must be greater than zero and less than MRP', 'error');
+    return;
+  }
   var btn = document.getElementById('btn-save-product');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving\u2026'; }
 
@@ -1838,8 +1857,8 @@ if (productForm) productForm.addEventListener('submit', async function(e) {
   // Images are managed separately in the Images tab using currentImgs
   var payload = {
     name:              name,
-    compare_price:     Number(getV('form-mrp')) || null,
-    price_inr:         parseFloat(price) || 0,
+    compare_price:     discounted ? mrp : null,
+    price_inr:         discounted ? Number(price) : mrp,
     series:            getV('form-series'),
     flavour:           getV('form-flavour'),
     short_description: getV('form-short-desc'),

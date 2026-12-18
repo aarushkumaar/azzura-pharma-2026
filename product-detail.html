@@ -55,6 +55,8 @@
       transition: opacity 0.3s ease;
     }
     .pd-main-img.fade { opacity: 0; }
+    .pd-zoom-trigger.is-zoomed .pd-main-img { transform: scale(2); }
+    .pd-zoom-trigger.is-zoomed { cursor: zoom-out; }
     .pd-arrow {
       position: absolute;
       top: 50%;
@@ -594,15 +596,6 @@
     </div>
   </main>
 
-  <!-- ── LIGHTBOX ── -->
-  <dialog class="pd-lightbox" id="pd-lightbox" aria-modal="true" aria-label="Image lightbox">
-    <button class="pd-lb-close" id="lb-close" aria-label="Close lightbox">&times;</button>
-    <button class="pd-lb-arrow pd-lb-arrow-left" id="lb-prev" aria-label="Previous image">&#8592;</button>
-    <div class="pd-lb-stage"><img class="pd-lb-img" id="lb-img" alt="Product image" /></div>
-    <button type="button" id="lb-zoom" aria-pressed="false">Zoom in</button>
-    <button class="pd-lb-arrow pd-lb-arrow-right" id="lb-next" aria-label="Next image">&#8594;</button>
-  </dialog>
-
   <!-- ── TOAST ── -->
   <div id="pd-toast"></div>
 
@@ -760,71 +753,32 @@
       if (btnLeft)  btnLeft.addEventListener('click',  function() { setImage((currentIdx - 1 + images.length) % images.length); });
       if (btnRight) btnRight.addEventListener('click', function() { setImage((currentIdx + 1) % images.length); });
 
-      // Click to open lightbox
-      var wrap = document.querySelector('.pd-zoom-trigger');
-      if (wrap) wrap.addEventListener('click', function() { openLightbox(currentIdx); });
-
-      // Init
+      var trigger = document.querySelector('.pd-zoom-trigger');
+      function positionZoom(event) {
+        var rect = trigger.getBoundingClientRect();
+        var x = Math.max(0, Math.min(100, (event.clientX - rect.left) / rect.width * 100));
+        var y = Math.max(0, Math.min(100, (event.clientY - rect.top) / rect.height * 100));
+        mainImg.style.transformOrigin = x + '% ' + y + '%';
+      }
+      trigger.addEventListener('pointermove', function(event) {
+        if (event.pointerType === 'mouse' || trigger.classList.contains('is-zoomed')) positionZoom(event);
+      });
+      trigger.addEventListener('pointerenter', function(event) {
+        if (event.pointerType === 'mouse') {
+          positionZoom(event);
+          trigger.classList.add('is-zoomed');
+        }
+      });
+      trigger.addEventListener('pointerleave', function(event) {
+        if (event.pointerType === 'mouse') trigger.classList.remove('is-zoomed');
+      });
+      trigger.addEventListener('click', function(event) {
+        if (event.detail) positionZoom(event);
+        trigger.classList.toggle('is-zoomed');
+        trigger.setAttribute('aria-pressed', String(trigger.classList.contains('is-zoomed')));
+      });
       setImage(0);
-
-      // Expose for lightbox
-      window._pdSetImage = setImage;
     }
-
-    /* ─── Lightbox ───────────────────────────────────────── */
-    var lightbox = document.getElementById('pd-lightbox');
-    var zoomButton = document.getElementById('lb-zoom');
-    function setZoom(enabled) {
-      lightbox.classList.toggle('zoomed', enabled);
-      zoomButton.setAttribute('aria-pressed', String(enabled));
-      zoomButton.textContent = enabled ? 'Zoom out' : 'Zoom in';
-    }
-    zoomButton.addEventListener('click', function() {
-      setZoom(!lightbox.classList.contains('zoomed'));
-    });
-    function openLightbox(idx) {
-      lbCurrentIdx = idx;
-      var lb  = document.getElementById('pd-lightbox');
-      var img = document.getElementById('lb-img');
-      if (!lb || !img) return;
-      img.src = cldUrl(images[idx] || '', 1200);
-      setZoom(false);
-      lb.showModal();
-      document.body.style.overflow = 'hidden';
-    }
-    function closeLightbox() {
-      var lb = document.getElementById('pd-lightbox');
-      if (lb.open) lb.close();
-      document.body.style.overflow = '';
-    }
-    function lbNavigate(dir) {
-      setZoom(false);
-      lbCurrentIdx = (lbCurrentIdx + dir + images.length) % images.length;
-      var img = document.getElementById('lb-img');
-      if (img) img.src = cldUrl(images[lbCurrentIdx] || '', 1200);
-    }
-    document.getElementById('lb-close').addEventListener('click', closeLightbox);
-    document.getElementById('lb-prev').addEventListener('click',  function() { lbNavigate(-1); });
-    document.getElementById('lb-next').addEventListener('click',  function() { lbNavigate(1); });
-    document.getElementById('pd-lightbox').addEventListener('click', function(e) {
-      if (e.target === this) closeLightbox();
-    });
-    document.addEventListener('keydown', function(e) {
-      var lb = document.getElementById('pd-lightbox');
-      if (!lb || !lb.open) return;
-      if (e.key === 'Escape')      closeLightbox();
-      if (e.key === 'ArrowLeft')   lbNavigate(-1);
-      if (e.key === 'ArrowRight')  lbNavigate(1);
-    });
-    // Touch swipe for lightbox
-    var touchStartX = null;
-    document.getElementById('pd-lightbox').addEventListener('touchstart', function(e) { touchStartX = e.touches[0].clientX; });
-    document.getElementById('pd-lightbox').addEventListener('touchend', function(e) {
-      if (touchStartX === null) return;
-      var dx = e.changedTouches[0].clientX - touchStartX;
-      if (!lightbox.classList.contains('zoomed') && Math.abs(dx) > 40) lbNavigate(dx < 0 ? 1 : -1);
-      touchStartX = null;
-    });
 
     /* ─── Cart ───────────────────────────────────────────── */
     function addToCartAndToast(qty) {
@@ -906,7 +860,7 @@
           /* LEFT — Gallery */
           '<div class="pd-gallery">' +
             '<div class="pd-main-img-wrap" id="pd-main-wrap">' +
-              (images.length ? '<button type="button" class="pd-zoom-trigger" aria-label="Zoom product image">' + mainImgHtml + '</button>' : mainImgHtml) +
+              (images.length ? '<button type="button" class="pd-zoom-trigger" aria-label="Zoom product image" aria-pressed="false">' + mainImgHtml + '</button>' : mainImgHtml) +
               '<button class="pd-arrow pd-arrow-left"  id="pd-arrow-left"  aria-label="Previous image">&#8592;</button>' +
               '<button class="pd-arrow pd-arrow-right" id="pd-arrow-right" aria-label="Next image">&#8594;</button>' +
             '</div>' +

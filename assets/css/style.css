@@ -508,6 +508,7 @@ body.has-main-nav {
   transition: opacity 0.2s ease;
 }
 
+.catalog-discount { display: block; font: 600 13px/1.5 var(--font-body); color: #185647; }
 .catalog-mrp { display: block; font: 500 13px/1.5 var(--font-body); color: #526372; }
 
 .nav-logo:hover img {
